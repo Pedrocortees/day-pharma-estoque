@@ -1,0 +1,20 @@
+{"produtos":[
+{"id":1,"codigo":"MED-001","nome":"Dipirona 500 mg","categoria":"Analgésicos","estoqueMinimo":40},
+{"id":2,"codigo":"MED-002","nome":"Paracetamol 750 mg","categoria":"Analgésicos","estoqueMinimo":35},
+{"id":3,"codigo":"MED-003","nome":"Amoxicilina 500 mg","categoria":"Antibióticos","estoqueMinimo":25},
+{"id":4,"codigo":"MED-004","nome":"Losartana 50 mg","categoria":"Cardiovascular","estoqueMinimo":30},
+{"id":5,"codigo":"MED-005","nome":"Omeprazol 20 mg","categoria":"Gastrointestinal","estoqueMinimo":30},
+{"id":6,"codigo":"MED-006","nome":"Soro fisiológico 500 ml","categoria":"Soluções","estoqueMinimo":20}],
+"lotes":[
+{"id":101,"produtoId":1,"lote":"DIP-A2401","validade":"2027-03-31","local":"CENTRAL","quantidade":86},
+{"id":102,"produtoId":1,"lote":"DIP-B2404","validade":"2027-08-31","local":"FRACIONADOS","quantidade":18},
+{"id":103,"produtoId":2,"lote":"PAR-C2312","validade":"2027-01-15","local":"CENTRAL","quantidade":29},
+{"id":104,"produtoId":3,"lote":"AMX-A2402","validade":"2027-02-28","local":"CONTROLADOS","quantidade":42},
+{"id":105,"produtoId":4,"lote":"LOS-D2405","validade":"2028-04-30","local":"CENTRAL","quantidade":64},
+{"id":106,"produtoId":5,"lote":"OME-B2403","validade":"2027-06-30","local":"CENTRAL","quantidade":22},
+{"id":107,"produtoId":6,"lote":"SOR-A2406","validade":"2027-12-31","local":"VOLUMOSOS","quantidade":15}],
+"movimentacoes":[
+{"id":1001,"loteId":101,"tipo":"ENTRADA","quantidade":100,"data":"2026-11-20T13:30:00Z","observacao":"Recebimento inicial"},
+{"id":1002,"loteId":101,"tipo":"SAIDA","quantidade":14,"data":"2026-11-22T15:10:00Z","observacao":"Separação de pedido"},
+{"id":1003,"loteId":103,"tipo":"ENTRADA","quantidade":35,"data":"2026-11-21T10:00:00Z","observacao":"Recebimento inicial"},
+{"id":1004,"loteId":103,"tipo":"SAIDA","quantidade":6,"data":"2026-11-25T17:42:00Z","observacao":"Separação de pedido"}]}
