@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Day Pharma · Estoque</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--tx:#1d2733;--mut:#5d6b7a;--pri:#0b6e4f;--bd:#dde3e9;--red:#b42318;--amb:#b54708}
+*{box-sizing:border-box}body{margin:0;font:16px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+header{background:var(--pri);color:#fff;padding:14px 16px}h1{margin:0;font-size:1.2rem}
+main{max-width:960px;margin:0 auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:12px}
+.grid{display:grid;gap:12px;grid-template-columns:1fr 1fr}@media(max-width:640px){.grid{grid-template-columns:1fr}}
+h2{font-size:1rem;margin:0 0 8px}h3{margin:0;font-size:1rem}ul{margin:0;padding-left:18px}.mut{color:var(--mut);font-size:.85rem}
+.filters{display:flex;gap:8px;flex-wrap:wrap}.filters input{flex:2 1 200px}.filters select{flex:1 1 140px}
+input,select,textarea,button{font:inherit;padding:10px;border:1px solid var(--bd);border-radius:8px;min-height:44px}
+button{background:var(--pri);color:#fff;border:0;cursor:pointer}button.sec{background:#fff;color:var(--pri);border:1px solid var(--pri)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #f5b400}
+.ph{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+.lote{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--bd)}
+.lote .info{flex:1 1 220px}.lote .acts{display:flex;gap:6px}
+.b{display:inline-block;padding:2px 8px;border-radius:99px;font-size:.78rem;font-weight:600;background:#e7f4ee;color:var(--pri)}
+.b.red{background:#fee4e2;color:var(--red)}.b.amb{background:#fef0c7;color:var(--amb)}
+dialog{border:0;border-radius:12px;width:min(420px,94vw)}dialog label{display:block;margin:8px 0 2px}dialog input,dialog textarea{width:100%}
+.err{color:var(--red);min-height:1.2em}.row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+.sr{position:absolute;left:-9999px}
+</style></head><body>
+<header><h1>Day Pharma · Controle de estoque</h1></header>
+<main>
+<section class="grid" aria-label="Alertas">
+ <div class="card"><h2>⏳ Lotes próximos do vencimento (90 dias)</h2><div id="venc"></div></div>
+ <div class="card"><h2>📉 Abaixo do estoque mínimo</h2><div id="min"></div></div>
+</section>
+<div class="card filters">
+ <label class="sr" for="q">Buscar</label><input id="q" type="search" placeholder="Buscar por nome, código ou lote">
+ <label class="sr" for="loc">Local</label><select id="loc"><option value="">Todos os locais</option></select>
+</div>
+<div id="lista" aria-live="polite"></div>
+<section class="card"><h2>🕑 Histórico de movimentações</h2><div id="hist"></div></section>
+</main>
+<dialog id="dlg"><form method="dialog" id="f" novalidate>
+ <h2 id="dt"></h2><div class="mut" id="ds"></div>
+ <label for="qtd">Quantidade</label><input id="qtd" type="number" min="1" step="1" required inputmode="numeric">
+ <label for="obs">Observação (opcional)</label><textarea id="obs" maxlength="200" rows="2"></textarea>
+ <div class="err" id="err" role="alert"></div>
+ <div class="row"><button type="button" class="sec" id="cancel">Cancelar</button><button id="ok">Confirmar</button></div>
+</form></dialog>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fd=d=>d.split('-').reverse().join('/');
+const api=async(u,o)=>{const r=await fetch(u,o);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.erro||'Falha na requisição.');return j};
+const venc=d=>d<0?'<span class="b red">vencido</span>':d<=90?`<span class="b amb">vence em ${d} d</span>`:'';
+let cur=null,t;
+
+async function load(){
+  const p=new URLSearchParams({q:$('#q').value,local:$('#loc').value});
+  try{
+    const [ps,al,h]=await Promise.all([api('/api/produtos?'+p),api('/api/alertas'),api('/api/movimentacoes?limit=20')]);
+    $('#venc').innerHTML=al.vencendo.length?'<ul>'+al.vencendo.map(l=>`<li>${esc(l.nome)} · <b>${esc(l.lote)}</b> (${esc(l.local)}) · ${fd(l.validade)} ${venc(l.diasParaVencer)}</li>`).join('')+'</ul>':'<span class="mut">Nenhum lote.</span>';
+    $('#min').innerHTML=al.abaixoMinimo.length?'<ul>'+al.abaixoMinimo.map(x=>`<li>${esc(x.nome)}: <b>${x.total}</b> / mín. ${x.estoqueMinimo}</li>`).join('')+'</ul>':'<span class="mut">Tudo em dia.</span>';
+    $('#lista').innerHTML=ps.length?ps.map(p=>`<article class="card"><div class="ph"><div><h3>${esc(p.nome)}</h3><span class="mut">${esc(p.codigo)} · ${esc(p.categoria)}</span></div>
+      <span class="b ${p.abaixoMinimo?'red':''}">Total ${p.total} / mín. ${p.estoqueMinimo}${p.abaixoMinimo?' ⚠':''}</span></div>`+
+      p.lotes.map(l=>`<div class="lote"><div class="info"><b>${esc(l.lote)}</b> · ${esc(l.local)}<br><span class="mut">Val. ${fd(l.validade)}</span> ${venc(l.diasParaVencer)}</div>
+      <b>${l.quantidade} un.</b><div class="acts"><button data-id="${l.id}" data-t="ENTRADA" data-n="${esc(p.nome)} · ${esc(l.lote)}" data-q="${l.quantidade}">＋ Entrada</button>
+      <button class="sec" data-id="${l.id}" data-t="SAIDA" data-n="${esc(p.nome)} · ${esc(l.lote)}" data-q="${l.quantidade}">− Saída</button></div></div>`).join('')+'</article>').join(''):'<div class="card mut">Nenhum resultado.</div>';
+    $('#hist').innerHTML=h.length?h.map(m=>`<div class="lote"><div class="info"><span class="b ${m.tipo==='SAIDA'?'amb':''}">${m.tipo==='SAIDA'?'Saída':'Entrada'} ${m.quantidade}</span> ${esc(m.nome)} · ${esc(m.lote)}<br><span class="mut">${new Date(m.data).toLocaleString('pt-BR')} · ${esc(m.local)}${m.observacao?' · '+esc(m.observacao):''}</span></div></div>`).join(''):'<span class="mut">Sem movimentações.</span>';
+  }catch(e){$('#lista').innerHTML=`<div class="card err" role="alert">${esc(e.message)}</div>`}
+}
+$('#lista').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;
+  cur={loteId:+b.dataset.id,tipo:b.dataset.t};$('#dt').textContent=cur.tipo==='ENTRADA'?'Registrar entrada':'Registrar saída';
+  $('#ds').textContent=`${b.dataset.n} · saldo atual: ${b.dataset.q}`;$('#qtd').value='';$('#qtd').max=cur.tipo==='SAIDA'?b.dataset.q:'';
+  $('#obs').value='';$('#err').textContent='';$('#dlg').showModal();$('#qtd').focus()});
+$('#cancel').onclick=()=>$('#dlg').close();
+$('#f').addEventListener('submit',async e=>{e.preventDefault();const q=Number($('#qtd').value);
+  if(!Number.isInteger(q)||q<=0)return $('#err').textContent='Informe uma quantidade inteira maior que zero.';
+  try{await api('/api/movimentacoes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...cur,quantidade:q,observacao:$('#obs').value})});$('#dlg').close();load()}
+  catch(x){$('#err').textContent=x.message}});
+$('#q').addEventListener('input',()=>{clearTimeout(t);t=setTimeout(load,250)});$('#loc').onchange=load;
+api('/api/locais').then(ls=>{$('#loc').innerHTML+=ls.map(l=>`<option>${esc(l)}</option>`).join('')});load();
+</script></body></html>
